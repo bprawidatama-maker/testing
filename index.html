@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NexusCRM" />
+  <title>NexusCRM — Lead Distribution & Sales Pipeline</title>
+
+  <!-- Embedded PWA Manifest agar bisa di-install langsung sebagai Aplikasi HP/Desktop -->
+  <link rel="manifest" id="pwa-manifest" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%234F46E5'/%3E%3Cpath d='M156 340V172l200 168V172' stroke='white' stroke-width='44' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+              900: '#312E81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-header {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row pb-20 md:pb-0">
+
+  <!-- SIDEBAR DESKTOP -->
+  <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-slate-900 text-white z-30">
+    <div class="flex items-center gap-3 px-6 h-16 border-b border-slate-800">
+      <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center shadow-lg shadow-brand-600/30">
+        <i data-lucide="zap" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <span class="font-bold text-lg tracking-tight">Nexus<span class="text-brand-400">CRM</span></span>
+        <span class="block text-[10px] uppercase tracking-widest text-slate-400">Lead Engine</span>
+      </div>
+    </div>
+
+    <nav class="flex-1 px-3 py-5 space-y-1.5">
+      <button onclick="switchTab('leads')" id="nav-leads" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 text-white transition">
+        <i data-lucide="users" class="w-4 h-4"></i>
+        <span>Pipeline Leads</span>
+        <span id="badge-new-desktop" class="ml-auto bg-white/20 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+      </button>
+      <button onclick="switchTab('team')" id="nav-team" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+        <i data-lucide="git-branch" class="w-4 h-4"></i>
+        <span>Tim Sales & Round-Robin</span>
+      </button>
+      <button onclick="switchTab('integrations')" id="nav-integrations" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+        <i data-lucide="webhook" class="w-4 h-4"></i>
+        <span>Webhook & Pengaturan</span>
+      </button>
+    </nav>
+
+    <!-- Status Koneksi Backend -->
+    <div class="p-4 m-3 rounded-2xl bg-slate-800/80 border border-slate-700/70">
+      <div class="flex items-center gap-2 mb-1.5">
+        <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="conn-label" class="text-xs font-semibold text-slate-200">Mode Demo Lokal</span>
+      </div>
+      <p id="conn-desc" class="text-[11px] text-slate-400 leading-relaxed mb-3">
+        Hubungkan URL Google Apps Script Anda agar data tersinkronisasi real-time.
+      </p>
+      <button onclick="switchTab('integrations')" class="w-full py-1.5 px-3 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white transition">
+        Konfigurasi API
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT WRAPPER -->
+  <div class="flex-1 md:pl-64 flex flex-col min-h-screen">
+
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-20 glass-header border-b border-slate-200/80 px-4 md:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="md:hidden w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white">
+          <i data-lucide="zap" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h1 id="page-title" class="text-base md:text-lg font-bold text-slate-900 leading-tight">Pipeline Leads</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block">Distribusi otomatis Meta Ads & Landing Page</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 md:gap-3">
+        <!-- Switcher Role / Akun Sales -->
+        <div class="relative flex items-center bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5">
+          <i data-lucide="user-check" class="w-3.5 h-3.5 text-brand-600 mr-1.5 shrink-0"></i>
+          <select id="role-selector" onchange="onRoleChange()" class="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none pr-1 max-w-[130px] sm:max-w-[180px] truncate">
+            <option value="ALL">Admin / Semua Tim</option>
+          </select>
+        </div>
+
+        <!-- Tombol Install PWA (Muncul jika browser mendukung install) -->
+        <button id="btn-install-pwa" onclick="installPWA()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Install App</span>
+        </button>
+
+        <!-- Tombol Sync Manual -->
+        <button onclick="fetchLiveData(true)" title="Refresh Data" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition">
+          <i data-lucide="refresh-cw" id="sync-icon" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Tombol Tambah Lead -->
+        <button onclick="openNewLeadModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm shadow-brand-600/20 transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Lead Baru</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- BANNER MODE DEMO -->
+    <div id="demo-banner" class="bg-amber-50 border-b border-amber-200/80 px-4 md:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+      <div class="flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
+        <span>Anda sedang melihat <b>Mode Simulasi (Demo)</b>. Hubungkan Google Apps Script agar leads dari Meta Ads & Landing Page masuk otomatis.</span>
+      </div>
+      <button onclick="switchTab('integrations')" class="font-bold underline text-amber-800 hover:text-amber-950">
+        Hubungkan Sekarang →
+      </button>
+    </div>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 px-4 md:px-8 py-6 max-w-7xl w-full mx-auto">
+
+      <!-- ==================== TAB 1: PIPELINE LEADS ==================== -->
+      <section id="tab-leads" class="space-y-6 animate-slide-up">
+
+        <!-- KPI CARDS -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Total Leads</span>
+              <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div id="kpi-total" class="text-2xl font-extrabold text-slate-900">0</div>
+            <div class="text-[11px] text-slate-400 mt-1">Semua sumber masuk</div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-rose-200/70 shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-rose-600">Lead Baru</span>
+              <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div id="kpi-new" class="text-2xl font-extrabold text-rose-600">0</div>
+            <div class="text-[11px] text-slate-400 mt-1">Wajib segera di-chat</div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-amber-600">Follow Up</span>
+              <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div id="kpi-followup" class="text-2xl font-extrabold text-slate-900">0</div>
+            <div class="text-[11px] text-slate-400 mt-1">Dihubungi & Survey</div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-emerald-200/70 shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-emerald-600">Closing / Deal</span>
+              <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div id="kpi-deal" class="text-2xl font-extrabold text-emerald-600">0</div>
+            <div class="text-[11px] text-slate-400 mt-1">Transaksi berhasil</div>
+          </div>
+
+          <div class="col-span-2 lg:col-span-1 bg-gradient-to-br from-brand-600 to-indigo-700 p-4 rounded-2xl text-white shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-indigo-100">Conversion Rate</span>
+              <span class="w-7 h-7 rounded-lg bg-white/15 text-white flex items-center justify-center">
+                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div id="kpi-rate" class="text-2xl font-extrabold">0%</div>
+            <div class="text-[11px] text-indigo-200 mt-1">Rasio Deal dari total leads</div>
+          </div>
+        </div>
+
+        <!-- FILTER & SEARCH BAR -->
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <!-- Status Filter Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 md:pb-0">
+            <button onclick="setStatusFilter('ALL')" data-filter="ALL" class="status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white whitespace-nowrap transition">Semua</button>
+            <button onclick="setStatusFilter('Baru')" data-filter="Baru" class="status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">🔥 Baru</button>
+            <button onclick="setStatusFilter('Dihubungi')" data-filter="Dihubungi" class="status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">💬 Dihubungi</button>
+            <button onclick="setStatusFilter('Survey / Meeting')" data-filter="Survey / Meeting" class="status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">📅 Survey / Meeting</button>
+            <button onclick="setStatusFilter('Deal')" data-filter="Deal" class="status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">✅ Deal</button>
+            <button onclick="setStatusFilter('Drop')" data-filter="Drop" class="status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">❌ Drop</button>
+          </div>
+
+          <!-- Search & Source Filter -->
+          <div class="flex items-center gap-2">
+            <select id="source-filter" onchange="renderLeads()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-brand-500">
+              <option value="ALL">Semua Sumber</option>
+              <option value="Meta Ads">Meta Ads</option>
+              <option value="Landing Page">Landing Page</option>
+              <option value="Input Manual">Input Manual</option>
+            </select>
+            <div class="relative flex-1 md:w-60">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="search-input" oninput="renderLeads()" placeholder="Cari nama, WA, produk..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:border-brand-500 transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- LEADS LIST CONTAINER (Responsive Cards on Mobile + Clean Table on Desktop) -->
+        <div id="leads-container" class="space-y-3">
+          <!-- Di-render secara dinamis oleh JavaScript -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: TIM SALES & ROUND-ROBIN ==================== -->
+      <section id="tab-team" class="hidden space-y-6 animate-slide-up">
+        <div class="bg-white p-5 md:p-6 rounded-2xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Antrean Distribusi Otomatis (Round-Robin)</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Leads baru dari Meta Ads & Landing Page akan dibagi secara merata & bergiliran hanya kepada sales berstatus <b>Aktif</b>.
+            </p>
+          </div>
+          <button onclick="openAddSalesModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition shrink-0">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Tambah Anggota Sales</span>
+          </button>
+        </div>
+
+        <div id="sales-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Di-render secara dinamis -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: WEBHOOK & PENGATURAN ==================== -->
+      <section id="tab-integrations" class="hidden space-y-6 animate-slide-up">
+        <!-- Koneksi Google Apps Script -->
+        <div class="bg-white p-5 md:p-6 rounded-2xl border border-slate-200/80 space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+              <i data-lucide="database" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Koneksi Backend Google Apps Script</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tempel URL Web App hasil deploy dari Google Sheets Anda di bawah ini.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input type="url" id="input-api-url" placeholder="https://script.google.com/macros/s/AKfycbx.../exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-brand-600" />
+            <button onclick="saveApiUrl()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
+              Simpan & Hubungkan
+            </button>
+            <button onclick="resetToDemo()" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition">
+              Reset Demo
+            </button>
+          </div>
+        </div>
+
+        <!-- Snippet Integrasi Landing Page & Meta Ads -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Landing Page Webhook -->
+          <div class="bg-white p-5 md:p-6 rounded-2xl border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">
+                <i data-lucide="globe" class="w-3.5 h-3.5"></i> Integrasi Landing Page
+              </span>
+              <button onclick="copySnippet('lp-snippet')" class="text-xs font-semibold text-slate-600 hover:text-brand-600 flex items-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Kode
+              </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Tempelkan skrip JavaScript berikut pada formulir Landing Page Anda agar setiap tombol <i>Submit</i> langsung mengirim lead ke CRM & memicu Telegram Sales:
+            </p>
+            <pre id="lp-snippet" class="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto custom-scrollbar leading-relaxed">// Kirim Lead dari Form Landing Page ke NexusCRM
+fetch("URL_WEB_APP_APPS_SCRIPT_ANDA", {
+  method: "POST",
+  body: JSON.stringify({
+    nama: document.getElementById("nama").value,
+    whatsapp: document.getElementById("whatsapp").value,
+    produk: "Paket Promo Utama",
+    sumber: "Landing Page",
+    kampanye: "LP-Konversi-01"
+  })
+});</pre>
+          </div>
+
+          <!-- Meta Ads Webhook -->
+          <div class="bg-white p-5 md:p-6 rounded-2xl border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">
+                <i data-lucide="megaphone" class="w-3.5 h-3.5"></i> Integrasi Meta Ads (FB / IG)
+              </span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Gunakan <b>URL Web App Google Apps Script</b> Anda sebagai <i>Callback URL</i> pada menu <b>Webhooks → Page → leadgen</b> di Meta for Developers:
+            </p>
+            <div class="space-y-2 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div>
+                <span class="text-slate-400 block text-[11px]">Callback URL:</span>
+                <code id="meta-callback-display" class="font-mono font-semibold text-slate-800 break-all">Belum disetel (Masukkan URL API di atas)</code>
+              </div>
+              <div class="pt-2 border-t border-slate-200">
+                <span class="text-slate-400 block text-[11px]">Verify Token (Default di Sheet Config):</span>
+                <code class="font-mono font-semibold text-brand-600">crm_rahasia_2026</code>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- BOTTOM NAVIGATION (KHUSUS MOBILE APP) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex items-center justify-around h-16 px-2">
+    <button onclick="switchTab('leads')" id="mob-leads" class="mob-btn flex flex-col items-center justify-center gap-1 text-brand-600 font-bold text-[11px] flex-1 py-1">
+      <i data-lucide="users" class="w-5 h-5"></i>
+      <span>Leads</span>
+    </button>
+    <button onclick="switchTab('team')" id="mob-team" class="mob-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium text-[11px] flex-1 py-1">
+      <i data-lucide="git-branch" class="w-5 h-5"></i>
+      <span>Tim Sales</span>
+    </button>
+    <button onclick="switchTab('integrations')" id="mob-integrations" class="mob-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium text-[11px] flex-1 py-1">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+      <span>Pengaturan</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL UPDATE LEAD ==================== -->
+  <div id="modal-edit-lead" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Update Progres Follow-Up</h3>
+          <p id="edit-lead-subtitle" class="text-xs text-slate-500 mt-0.5">-</p>
+        </div>
+        <button onclick="closeModal('modal-edit-lead')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <input type="hidden" id="edit-lead-id" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Status Pipeline</label>
+          <select id="edit-lead-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-brand-600">
+            <option value="Baru">🔥 Baru (Belum Dihubungi)</option>
+            <option value="Dihubungi">💬 Dihubungi (Sedang Chat/Telp)</option>
+            <option value="Survey / Meeting">📅 Survey / Meeting</option>
+            <option value="Deal">✅ Deal (Closing)</option>
+            <option value="Drop">❌ Drop (Batal / Tidak Valid)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">PIC Sales</label>
+          <select id="edit-lead-sales" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-brand-600">
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Follow-Up</label>
+          <textarea id="edit-lead-notes" rows="3" placeholder="Tulis hasil komunikasi dengan prospek..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-600"></textarea>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button onclick="closeModal('modal-edit-lead')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">Batal</button>
+        <button onclick="submitEditLead()" id="btn-save-edit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL TAMBAH LEAD MANUAL ==================== -->
+  <div id="modal-new-lead" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Simulasi / Tambah Lead Baru</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Otomatis dibagi via Round-Robin & kirim notif Telegram</p>
+        </div>
+        <button onclick="closeModal('modal-new-lead')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Prospek *</label>
+          <input type="text" id="new-lead-nama" placeholder="Contoh: Hendra Wijaya" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp *</label>
+          <input type="tel" id="new-lead-wa" placeholder="081234567890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Produk / Minat</label>
+            <input type="text" id="new-lead-produk" value="Cluster Residence" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Sumber Lead</label>
+            <select id="new-lead-sumber" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-brand-600">
+              <option value="Meta Ads">Meta Ads</option>
+              <option value="Landing Page">Landing Page</option>
+              <option value="Input Manual">Input Manual</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Awal</label>
+          <input type="text" id="new-lead-catatan" placeholder="Minta dikirimkan brosur & pricelist" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-600" />
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button onclick="closeModal('modal-new-lead')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">Batal</button>
+        <button onclick="submitNewLead()" id="btn-create-lead" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm">Kirim & Distribusikan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL TAMBAH SALES ==================== -->
+  <div id="modal-add-sales" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Tambah Anggota Tim Sales</h3>
+        <button onclick="closeModal('modal-add-sales')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Sales *</label>
+          <input type="text" id="sales-nama" placeholder="Contoh: Rina Melati" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp Sales</label>
+          <input type="tel" id="sales-wa" placeholder="081298765432" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Telegram Chat ID * <span class="text-slate-400 font-normal">(Cek via @userinfobot)</span></label>
+          <input type="text" id="sales-tg" placeholder="Contoh: 1294857291" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-brand-600" />
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button onclick="closeModal('modal-add-sales')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">Batal</button>
+        <button onclick="submitNewSales()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Simpan Sales</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 hidden items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs font-semibold transition-all">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Berhasil disimpan</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PWA MANIFEST GENERATOR (Agar bisa di-install dari browser HP/Desktop)
+    // =========================================================================
+    const manifestObj = {
+      name: "NexusCRM - Sales Lead Distribution",
+      short_name: "NexusCRM",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#F8FAFC",
+      theme_color: "#4F46E5",
+      icons: [
+        {
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%234F46E5'/%3E%3Cpath d='M156 340V172l200 168V172' stroke='white' stroke-width='44' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E",
+          sizes: "512x512",
+          type: "image/svg+xml"
+        }
+      ]
+    };
+    document.getElementById('pwa-manifest').setAttribute(
+      'href',
+      'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj))
+    );
+
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('btn-install-pwa');
+      btn.classList.remove('hidden');
+      btn.classList.add('inline-flex');
+    });
+
+    async function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        document.getElementById('btn-install-pwa').classList.add('hidden');
+      }
+      deferredPrompt = null;
+    }
+
+    // =========================================================================
+    // 2. STATE & DATA SIMULASI (DEMO MODE)
+    // =========================================================================
+    const STORAGE_API_KEY = 'nexus_crm_api_url';
+    let API_URL = localStorage.getItem(STORAGE_API_KEY) || '';
+    let currentStatusFilter = 'ALL';
+    let selectedRole = 'ALL';
+    let demoRoundRobinIndex = -1;
+
+    let state = {
+      sales: [
+        { id: 'SLS-01', nama: 'Andi Pratama', wa: '6281234567890', telegram_id: '892104921', status: 'Aktif', total_leads: 2 },
+        { id: 'SLS-02', nama: 'Siti Rahmawati', wa: '6281234567891', telegram_id: '774129044', status: 'Aktif', total_leads: 2 },
+        { id: 'SLS-03', nama: 'Budi Santoso', wa: '6281234567892', telegram_id: '663918201', status: 'Aktif', total_leads: 1 }
+      ],
+      leads: [
+        {
+          id: 'LD-261126-001',
+          waktu: 'Hari ini, 13:10',
+          nama: 'Dimas Anggara',
+          whatsapp: '6281299887766',
+          produk: 'Type 60/90 Hook',
+          sumber: 'Meta Ads',
+          kampanye: 'IG-Leads-Nov2026',
+          sales_nama: 'Andi Pratama',
+          sales_id: 'SLS-01',
+          status: 'Baru',
+          catatan: 'Tanya simulasi KPR DP 0%'
+        },
+        {
+          id: 'LD-261126-002',
+          waktu: 'Hari ini, 12:42',
+          nama: 'Nadia Kusuma',
+          whatsapp: '6285711223344',
+          produk: 'Ruko Boulevard',
+          sumber: 'Landing Page',
+          kampanye: 'LP-Promo-AkhirTahun',
+          sales_nama: 'Siti Rahmawati',
+          sales_id: 'SLS-02',
+          status: 'Dihubungi',
+          catatan: 'Sudah dikirim e-brosur via WA, rencana visit Sabtu'
+        },
+        {
+          id: 'LD-261126-003',
+          waktu: 'Hari ini, 11:15',
+          nama: 'Reza Gunawan',
+          whatsapp: '6281344556677',
+          produk: 'Cluster Emerald',
+          sumber: 'Meta Ads',
+          kampanye: 'FB-InstantForm-02',
+          sales_nama: 'Budi Santoso',
+          sales_id: 'SLS-03',
+          status: 'Survey / Meeting',
+          catatan: 'Jadwal survey lokasi besok jam 10.00 WIB'
+        },
+        {
+          id: 'LD-261126-004',
+          waktu: 'Kemarin, 16:30',
+          nama: 'Fitri Handayani',
+          whatsapp: '6287899001122',
+          produk: 'Cluster Emerald',
+          sumber: 'Landing Page',
+          kampanye: 'Google-Search-Brand',
+          sales_nama: 'Andi Pratama',
+          sales_id: 'SLS-01',
+          status: 'Deal',
+          catatan: 'Booking fee Rp 5jt lunas via transfer'
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 3. INISIALISASI & SINKRONISASI BACKEND
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      updateConnectionUI();
+      if (API_URL) {
+        document.getElementById('input-api-url').value = API_URL;
+        fetchLiveData(false);
+      } else {
+        populateRoleDropdown();
+        renderAll();
+      }
+    });
+
+    function updateConnectionUI() {
+      const dot = document.getElementById('conn-dot');
+      const label = document.getElementById('conn-label');
+      const desc = document.getElementById('conn-desc');
+      const banner = document.getElementById('demo-banner');
+      const metaDisplay = document.getElementById('meta-callback-display');
+
+      if (API_URL) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        label.textContent = 'Terhubung Google Sheets';
+        desc.textContent = 'Distribusi Round-Robin & Notifikasi Telegram aktif.';
+        banner.classList.add('hidden');
+        metaDisplay.textContent = API_URL;
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+        label.textContent = 'Mode Demo Lokal';
+        desc.textContent = 'Hubungkan URL Google Apps Script Anda agar data tersinkronisasi.';
+        banner.classList.remove('hidden');
+        metaDisplay.textContent = 'Belum disetel (Masukkan URL API di atas)';
+      }
+    }
+
+    async function fetchLiveData(showNotif = false) {
+      if (!API_URL) {
+        renderAll();
+        if (showNotif) showToast('Mode Demo: Data diperbarui');
+        return;
+      }
+
+      const icon = document.getElementById('sync-icon');
+      icon.classList.add('animate-spin');
+
+      try {
+        const res = await fetch(`${API_URL}?action=getAll`);
+        const data = await res.json();
+        if (data.status === 'success') {
+          state.leads = data.leads || [];
+          state.sales = data.sales || [];
+          populateRoleDropdown();
+          renderAll();
+          if (showNotif) showToast('Data berhasil disinkronkan dari Google Sheets');
+        }
+      } catch (err) {
+        showToast('Gagal terhubung ke Apps Script. Periksa URL Web App.');
+      } finally {
+        icon.classList.remove('animate-spin');
+      }
+    }
+
+    function saveApiUrl() {
+      const val = document.getElementById('input-api-url').value.trim();
+      if (!val.startsWith('https://script.google.com/')) {
+        showToast('URL harus diawali https://script.google.com/...');
+        return;
+      }
+      API_URL = val;
+      localStorage.setItem(STORAGE_API_KEY, API_URL);
+      updateConnectionUI();
+      fetchLiveData(true);
+    }
+
+    function resetToDemo() {
+      localStorage.removeItem(STORAGE_API_KEY);
+      API_URL = '';
+      document.getElementById('input-api-url').value = '';
+      updateConnectionUI();
+      populateRoleDropdown();
+      renderAll();
+      showToast('Kembali ke Mode Demo');
+    }
+
+    // =========================================================================
+    // 4. NAVIGASI TAB & ROLE FILTER
+    // =========================================================================
+    function switchTab(tabName) {
+      ['leads', 'team', 'integrations'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const navBtn = document.getElementById(`nav-${t}`);
+        const mobBtn = document.getElementById(`mob-${t}`);
+        if (navBtn) {
+          navBtn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition';
+        }
+        if (mobBtn) {
+          mobBtn.className = 'mob-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium text-[11px] flex-1 py-1';
+        }
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      const activeMob = document.getElementById(`mob-${tabName}`);
+      if (activeNav) {
+        activeNav.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 text-white transition';
+      }
+      if (activeMob) {
+        activeMob.className = 'mob-btn flex flex-col items-center justify-center gap-1 text-brand-600 font-bold text-[11px] flex-1 py-1';
+      }
+
+      const titles = {
+        leads: 'Pipeline Leads',
+        team: 'Tim Sales & Round-Robin',
+        integrations: 'Webhook & Pengaturan'
+      };
+      document.getElementById('page-title').textContent = titles[tabName];
+      lucide.createIcons();
+    }
+
+    function populateRoleDropdown() {
+      const select = document.getElementById('role-selector');
+      const currentVal = select.value;
+      select.innerHTML = `<option value="ALL">Admin / Semua Tim</option>`;
+      state.sales.forEach(s => {
+        select.innerHTML += `<option value="${s.id}">Sales: ${s.nama}</option>`;
+      });
+      if ([...select.options].some(o => o.value === currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function onRoleChange() {
+      selectedRole = document.getElementById('role-selector').value;
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. RENDER KPI, PIPELINE LEADS & TIM SALES
+    // =========================================================================
+    function renderAll() {
+      renderKPIs();
+      renderLeads();
+      renderSalesTeam();
+      lucide.createIcons();
+    }
+
+    function getRoleFilteredLeads() {
+      if (selectedRole === 'ALL') return state.leads;
+      return state.leads.filter(l => l.sales_id === selectedRole);
+    }
+
+    function renderKPIs() {
+      const list = getRoleFilteredLeads();
+      const total = list.length;
+      const countNew = list.filter(l => l.status === 'Baru').length;
+      const countFollowUp = list.filter(l => ['Dihubungi', 'Survey / Meeting'].includes(l.status)).length;
+      const countDeal = list.filter(l => l.status === 'Deal').length;
+      const rate = total > 0 ? Math.round((countDeal / total) * 100) : 0;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-new').textContent = countNew;
+      document.getElementById('kpi-followup').textContent = countFollowUp;
+      document.getElementById('kpi-deal').textContent = countDeal;
+      document.getElementById('kpi-rate').textContent = `${rate}%`;
+      document.getElementById('badge-new-desktop').textContent = countNew;
+    }
+
+    function setStatusFilter(status) {
+      currentStatusFilter = status;
+      document.querySelectorAll('.status-pill').forEach(btn => {
+        if (btn.dataset.filter === status) {
+          btn.className = 'status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white whitespace-nowrap transition';
+        } else {
+          btn.className = 'status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition';
+        }
+      });
+      renderLeads();
+    }
+
+    function getStatusBadge(status) {
+      const styles = {
+        'Baru': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Dihubungi': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Survey / Meeting': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'Deal': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Drop': 'bg-slate-100 text-slate-500 border-slate-200'
+      };
+      return styles[status] || styles['Baru'];
+    }
+
+    function getSourceBadge(source) {
+      if (String(source).toLowerCase().includes('meta')) {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700"><i data-lucide="megaphone" class="w-3 h-3"></i> Meta Ads</span>`;
+      }
+      if (String(source).toLowerCase().includes('landing')) {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-50 text-purple-700"><i data-lucide="globe" class="w-3 h-3"></i> Landing Page</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700"><i data-lucide="edit-3" class="w-3 h-3"></i> ${source}</span>`;
+    }
+
+    function renderLeads() {
+      const container = document.getElementById('leads-container');
+      const search = document.getElementById('search-input').value.toLowerCase();
+      const sourceFilter = document.getElementById('source-filter').value;
+
+      let filtered = getRoleFilteredLeads().filter(l => {
+        const matchStatus = currentStatusFilter === 'ALL' || l.status === currentStatusFilter;
+        const matchSource = sourceFilter === 'ALL' || String(l.sumber).toLowerCase().includes(sourceFilter.toLowerCase());
+        const matchQuery = !search ||
+          String(l.nama).toLowerCase().includes(search) ||
+          String(l.whatsapp).includes(search) ||
+          String(l.produk).toLowerCase().includes(search) ||
+          String(l.sales_nama).toLowerCase().includes(search);
+        return matchStatus && matchSource && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="inbox" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-800">Tidak ada data lead</h3>
+            <p class="text-xs text-slate-500 mt-1">Ubah filter pencarian atau tambahkan simulasi lead baru.</p>
+          </div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = filtered.map(lead => {
+        const cleanWA = formatPhone(lead.whatsapp);
+        const greeting = encodeURIComponent(`Halo Kak ${lead.nama}, terima kasih sudah mengisi formulir mengenai *${lead.produk}*. Saya ${lead.sales_nama} siap membantu informasi selengkapnya.`);
+        const waUrl = `https://wa.me/${cleanWA}?text=${greeting}`;
+
+        return `
+          <div class="bg-white rounded-2xl border ${lead.status === 'Baru' ? 'border-rose-200 shadow-xs' : 'border-slate-200/80'} p-4 md:p-5 hover:border-brand-300 transition">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              
+              <!-- Info Prospek -->
+              <div class="space-y-1.5 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadge(lead.status)}">${lead.status}</span>
+                  ${getSourceBadge(lead.sumber)}
+                  <span class="text-[11px] text-slate-400 font-medium">${lead.waktu}</span>
+                </div>
+
+                <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-0.5">
+                  <h3 class="text-base font-bold text-slate-900">${lead.nama}</h3>
+                  <span class="text-xs font-mono font-semibold text-slate-500">+${cleanWA}</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                  <span class="inline-flex items-center gap-1 font-medium">
+                    <i data-lucide="tag" class="w-3.5 h-3.5 text-brand-500"></i> ${lead.produk}
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <i data-lucide="user-check" class="w-3.5 h-3.5 text-slate-400"></i> PIC: <b class="text-slate-800">${lead.sales_nama}</b>
+                  </span>
+                </div>
+
+                ${lead.catatan ? `
+                  <div class="mt-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 flex items-start gap-2">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"></i>
+                    <span>${lead.catatan}</span>
+                  </div>` : ''}
+              </div>
+
+              <!-- Tombol Aksi Cepat -->
+              <div class="flex items-center gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100 shrink-0">
+                <a href="${waUrl}" target="_blank" onclick="markAsContactedIfNew('${lead.id}')" class="flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                  <span>Chat WhatsApp</span>
+                </a>
+                <button onclick="openEditLeadModal('${lead.id}')" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+                  <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                  <span>Update Status</span>
+                </button>
+              </div>
+
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function renderSalesTeam() {
+      const grid = document.getElementById('sales-grid');
+      grid.innerHTML = state.sales.map((s, idx) => {
+        const isAktif = String(s.status).toLowerCase() === 'aktif';
+        const leadsCount = state.leads.filter(l => l.sales_id === s.id).length;
+        const dealsCount = state.leads.filter(l => l.sales_id === s.id && l.status === 'Deal').length;
+
+        return `
+          <div class="bg-white rounded-2xl border ${isAktif ? 'border-slate-200/80' : 'border-slate-200 bg-slate-50/60 opacity-75'} p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl ${isAktif ? 'bg-brand-600 text-white' : 'bg-slate-300 text-slate-600'} font-bold text-sm flex items-center justify-center">
+                  #${idx + 1}
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">${s.nama}</h3>
+                  <span class="text-[11px] font-mono text-slate-400">TG ID: ${s.telegram_id}</span>
+                </div>
+              </div>
+              <button onclick="toggleSalesStatus('${s.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${isAktif ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-600'}">
+                ${isAktif ? '● Aktif' : '○ Off / Cuti'}
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-center">
+              <div class="bg-slate-50 rounded-xl p-2.5">
+                <span class="block text-lg font-extrabold text-slate-900">${leadsCount}</span>
+                <span class="text-[11px] text-slate-500">Leads Diterima</span>
+              </div>
+              <div class="bg-emerald-50/70 rounded-xl p-2.5">
+                <span class="block text-lg font-extrabold text-emerald-600">${dealsCount}</span>
+                <span class="text-[11px] text-emerald-700">Closing Deal</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. AKSI MODAL & DISTRIBUSI ROUND-ROBIN
+    // =========================================================================
+    function openEditLeadModal(leadId) {
+      const lead = state.leads.find(l => l.id === leadId);
+      if (!lead) return;
+
+      document.getElementById('edit-lead-id').value = lead.id;
+      document.getElementById('edit-lead-subtitle').textContent = `${lead.nama} (+${lead.whatsapp})`;
+      document.getElementById('edit-lead-status').value = lead.status;
+      document.getElementById('edit-lead-notes').value = lead.catatan || '';
+
+      const salesSelect = document.getElementById('edit-lead-sales');
+      salesSelect.innerHTML = state.sales.map(s =>
+        `<option value="${s.id}" ${s.id === lead.sales_id ? 'selected' : ''}>${s.nama}</option>`
+      ).join('');
+
+      openModal('modal-edit-lead');
+    }
+
+    async function submitEditLead() {
+      const id = document.getElementById('edit-lead-id').value;
+      const status = document.getElementById('edit-lead-status').value;
+      const catatan = document.getElementById('edit-lead-notes').value;
+      const salesId = document.getElementById('edit-lead-sales').value;
+      const salesObj = state.sales.find(s => s.id === salesId);
+
+      // Update UI langsung (Optimistic UI)
+      const lead = state.leads.find(l => l.id === id);
+      if (lead) {
+        lead.status = status;
+        lead.catatan = catatan;
+        if (salesObj) {
+          lead.sales_id = salesObj.id;
+          lead.sales_nama = salesObj.nama;
+        }
+      }
+      closeModal('modal-edit-lead');
+      renderAll();
+      showToast('Status lead berhasil diperbarui');
+
+      if (API_URL) {
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            crm_action: 'updateLead',
+            lead_id: id,
+            status: status,
+            catatan: catatan,
+            sales_id: salesObj ? salesObj.id : '',
+            sales_nama: salesObj ? salesObj.nama : ''
+          })
+        });
+      }
+    }
+
+    function markAsContactedIfNew(leadId) {
+      const lead = state.leads.find(l => l.id === leadId);
+      if (lead && lead.status === 'Baru') {
+        lead.status = 'Dihubungi';
+        renderAll();
+        if (API_URL) {
+          fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              crm_action: 'updateLead',
+              lead_id: leadId,
+              status: 'Dihubungi'
+            })
+          });
+        }
+      }
+    }
+
+    function openNewLeadModal() {
+      document.getElementById('new-lead-nama').value = '';
+      document.getElementById('new-lead-wa').value = '';
+      document.getElementById('new-lead-catatan').value = '';
+      openModal('modal-new-lead');
+    }
+
+    async function submitNewLead() {
+      const nama = document.getElementById('new-lead-nama').value.trim();
+      const wa = document.getElementById('new-lead-wa').value.trim();
+      const produk = document.getElementById('new-lead-produk').value.trim();
+      const sumber = document.getElementById('new-lead-sumber').value;
+      const catatan = document.getElementById('new-lead-catatan').value.trim();
+
+      if (!nama || !wa) {
+        showToast('Nama dan nomor WhatsApp wajib diisi');
+        return;
+      }
+
+      closeModal('modal-new-lead');
+
+      if (API_URL) {
+        showToast('Mengirim lead ke server & Telegram...');
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            nama: nama,
+            whatsapp: wa,
+            produk: produk,
+            sumber: sumber,
+            kampanye: 'Manual-App',
+            catatan: catatan
+          })
+        });
+        await fetchLiveData(false);
+        showToast('Lead masuk & notifikasi Telegram terkirim!');
+      } else {
+        // Simulasi Round-Robin Lokal
+        const activeSales = state.sales.filter(s => s.status === 'Aktif');
+        let pic = { id: 'UNASSIGNED', nama: 'Belum Ada Sales Aktif' };
+        if (activeSales.length > 0) {
+          demoRoundRobinIndex = (demoRoundRobinIndex + 1) % activeSales.length;
+          pic = activeSales[demoRoundRobinIndex];
+        }
+
+        state.leads.unshift({
+          id: 'LD-' + Date.now(),
+          waktu: 'Baru saja',
+          nama: nama,
+          whatsapp: formatPhone(wa),
+          produk: produk || 'Umum',
+          sumber: sumber,
+          kampanye: 'Simulasi-App',
+          sales_nama: pic.nama,
+          sales_id: pic.id,
+          status: 'Baru',
+          catatan: catatan
+        });
+        renderAll();
+        showToast(`Lead dibagi ke ${pic.nama} (Round-Robin)`);
+      }
+    }
+
+    async function toggleSalesStatus(salesId) {
+      const sales = state.sales.find(s => s.id === salesId);
+      if (!sales) return;
+      sales.status = sales.status === 'Aktif' ? 'Off' : 'Aktif';
+      renderAll();
+      showToast(`${sales.nama} sekarang berstatus ${sales.status}`);
+
+      if (API_URL) {
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            crm_action: 'toggleSalesStatus',
+            sales_id: salesId,
+            status: sales.status
+          })
+        });
+      }
+    }
+
+    function openAddSalesModal() {
+      document.getElementById('sales-nama').value = '';
+      document.getElementById('sales-wa').value = '';
+      document.getElementById('sales-tg').value = '';
+      openModal('modal-add-sales');
+    }
+
+    async function submitNewSales() {
+      const nama = document.getElementById('sales-nama').value.trim();
+      const wa = document.getElementById('sales-wa').value.trim();
+      const tg = document.getElementById('sales-tg').value.trim();
+
+      if (!nama || !tg) {
+        showToast('Nama dan Telegram Chat ID wajib diisi');
+        return;
+      }
+
+      closeModal('modal-add-sales');
+      const newSales = {
+        id: 'SLS-' + Math.floor(100 + Math.random() * 900),
+        nama: nama,
+        wa: formatPhone(wa),
+        telegram_id: tg,
+        status: 'Aktif',
+        total_leads: 0
+      };
+      state.sales.push(newSales);
+      populateRoleDropdown();
+      renderAll();
+      showToast('Anggota sales berhasil ditambahkan');
+
+      if (API_URL) {
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            crm_action: 'addSales',
+            nama: nama,
+            wa: wa,
+            telegram_id: tg
+          })
+        });
+        fetchLiveData(false);
+      }
+    }
+
+    // =========================================================================
+    // 7. UTILITIES
+    // =========================================================================
+    function formatPhone(phone) {
+      let clean = String(phone || '').replace(/[^0-9]/g, '');
+      if (clean.startsWith('0')) clean = '62' + clean.substring(1);
+      else if (clean.startsWith('8')) clean = '62' + clean;
+      return clean;
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function copySnippet(elementId) {
+      const text = document.getElementById(elementId).innerText;
+      navigator.clipboard.writeText(text);
+      showToast('Kode berhasil disalin ke clipboard');
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
